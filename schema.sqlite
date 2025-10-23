@@ -1,0 +1,64 @@
+CREATE TABLE users (
+  user_id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT UNIQUE NOT NULL,
+  role TEXT CHECK (role IN ('USER','ADMIN')) DEFAULT 'USER',
+  status TEXT CHECK (status IN ('ACTIVE','BANNED')) DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE items (
+  item_id SERIAL PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT,
+  status TEXT CHECK (status IN ('OPEN','RETURNED','CLOSED')) DEFAULT 'OPEN',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE reports (
+  report_id SERIAL PRIMARY KEY,
+  item_id INT NOT NULL REFERENCES items(item_id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  report_type TEXT CHECK (report_type IN ('LOST','FOUND')) NOT NULL,
+  reported_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  approx_time TIMESTAMPTZ,
+  details TEXT
+);
+
+CREATE TABLE claims (
+  claim_id SERIAL PRIMARY KEY,
+  item_id INT NOT NULL REFERENCES items(item_id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  status TEXT CHECK (status IN ('PENDING','APPROVED','REJECTED','CANCELLED')) DEFAULT 'PENDING',
+  submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decision_at TIMESTAMPTZ,
+  decision_notes TEXT
+);
+
+CREATE TABLE categories (
+  category_id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE locations (
+  location_id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  detail TEXT,
+  lat DOUBLE PRECISION,
+  lon DOUBLE PRECISION
+);
+
+-- Bridges for the two M:N relationships
+CREATE TABLE item_categories (
+  item_id INT NOT NULL REFERENCES items(item_id) ON DELETE CASCADE,
+  category_id INT NOT NULL REFERENCES categories(category_id) ON DELETE CASCADE,
+  PRIMARY KEY (item_id, category_id)
+);
+
+CREATE TABLE item_locations (
+  item_id INT NOT NULL REFERENCES items(item_id) ON DELETE CASCADE,
+  location_id INT NOT NULL REFERENCES locations(location_id) ON DELETE CASCADE,
+  -- optional timestamp if you want sightings over time:
+  -- seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (item_id, location_id)
+);
